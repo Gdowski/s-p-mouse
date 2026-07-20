@@ -1,0 +1,47 @@
+site_name: Sip-and-Puff Mouse
+site_description: Open-source head- and breath-controlled assistive mouse (nRF52840 + Rust)
+repo_url: https://github.com/Gdowski/s-p-mouse
+repo_name: Gdowski/s-p-mouse
+
+docs_dir: ../docs
+site_dir: ../site
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+nav:
+  - Home: index.md
+  - Roadmap: roadmap.md
+  - Conventions: conventions.md
+  - Architecture Decisions:
+      - Overview: adr/README.md
+      - 1. Record architecture decisions: adr/0001-record-architecture-decisions.md
+      - 2. nRF52840 over ESP32-S3: adr/0002-nrf52840-over-esp32s3.md
+      - 3. Embassy async executor: adr/0003-embassy-async-executor.md
+      - 4. Dual transport (USB + BLE): adr/0004-dual-transport-usb-and-ble.md
+      - 5. Vendor GATT configuration service: adr/0005-vendor-gatt-configuration-service.md
+      - 6. Web Bluetooth companion app: adr/0006-web-bluetooth-companion-app.md
+      - 7. BMP280 reference pressure sensor: adr/0007-bmp280-reference-pressure-sensor.md
+      - 8. No single-source parts: adr/0008-no-single-source-parts.md
+      - 9. Catheter mouthpiece: adr/0009-catheter-mouthpiece.md
+  - Devlog: devlog/index.md
+  - Hardware (BOM): https://github.com/Gdowski/s-p-mouse/blob/main/hardware/BOM.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.superfences
+  - toc:
+      permalink: true

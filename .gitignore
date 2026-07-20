@@ -1,0 +1,15 @@
+# Rust
+/target
+**/target
+
+# MkDocs
+/site
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS and editor
+.DS_Store
+*.swp

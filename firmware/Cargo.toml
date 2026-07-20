@@ -1,0 +1,16 @@
+[package]
+name = "firmware"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Firmware for the sip-and-puff assistive mouse (nRF52840)"
+
+[dependencies]
+cortex-m = "0.7"
+cortex-m-rt = "0.7"
+panic-halt = "0.2"
+
+[profile.release]
+opt-level = "z"
+lto = true
+debug = true
