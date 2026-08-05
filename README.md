@@ -49,4 +49,4 @@ See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE),
 
 ## Status
 
-Block 0 (project foundation) in progress. See the roadmap for the full plan.
+Block C (Head control) in progress. See the roadmap for the full plan.

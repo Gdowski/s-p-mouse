@@ -18,7 +18,7 @@ anyone can build one.
 
 1. Documentation grows with the code. These docs live in the repo from the
    first commit; decisions are recorded as ADRs.
-2. Every milestone gets a devlog entry (text plus a short video/GIF).
+2. Every milestone gets a devlog entry (text plus media).
 3. Conventional commits, CI from the start.
 4. Single repo: `firmware`, `app`, `shared`, `hardware`, `docs`.
 5. No single-source parts; every BOM item has a documented substitute.
