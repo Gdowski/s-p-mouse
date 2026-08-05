@@ -37,11 +37,16 @@ nav:
       - 7. BMP280 reference pressure sensor: adr/0007-bmp280-reference-pressure-sensor.md
       - 8. No single-source parts: adr/0008-no-single-source-parts.md
       - 9. Catheter mouthpiece: adr/0009-catheter-mouthpiece.md
-  - Devlog: devlog/index.md
+  - Devlog:
+      - Overview: devlog/index.md
+      - 0. Background and kick-off: devlog/0000-background-and-kick-off.md
+      - 1. Toolchain and first light: devlog/0001-toolchain-and-first-light.md
+      - 2. USB mouse: devlog/0002-usb-mouse.md
   - Hardware (BOM): https://github.com/Gdowski/s-p-mouse/blob/main/hardware/BOM.md
 
 markdown_extensions:
   - admonition
+  - attr_list
   - pymdownx.superfences
   - toc:
       permalink: true
