@@ -12,3 +12,4 @@ context, the decision, and its consequences.
 7. [BMP280 reference pressure sensor](0007-bmp280-reference-pressure-sensor.md)
 8. [No single-source parts](0008-no-single-source-parts.md)
 9. [Catheter mouthpiece](0009-catheter-mouthpiece.md)
+10. [Pointer velocity from learned directions](0010-pointer-velocity-from-learned-directions.md)

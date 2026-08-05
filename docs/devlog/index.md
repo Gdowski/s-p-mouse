@@ -9,3 +9,6 @@ Build notes, one entry per milestone.
   measurements.
 - [2. USB mouse](0002-usb-mouse.md): HID mouse over USB, one output seam for both
   transports, and a charge-only cable.
+- [3. Head control](0003-head-control.md): the cursor follows my head, a test
+  harness that turned out to be a screen and a CSV, and 35% of my movement that was
+  being thrown away.
