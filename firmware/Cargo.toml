@@ -5,6 +5,19 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Firmware for the sip-and-puff assistive mouse (nRF52840)"
 
+[features]
+# Dumps raw IMU samples with phase markers instead of steering the pointer, so a
+# session can be captured once and replayed against the algorithm on the host.
+# The pointer stays still on purpose: you cannot drive a terminal while turning
+# your head.
+record-imu = []
+
+# Runs the guided head calibration instead of using the stored mapping, and prints
+# the result ready to paste back into HeadFrame::stored(). Off by default: the
+# mapping is geometry, it does not drift, and repeating the ritual at every boot is
+# a poor trade for something that only changes when the board is physically moved.
+calibrate = []
+
 [dependencies]
 cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
 # `set-vtor` points VTOR at our vector table during Reset. Without it the core
@@ -18,6 +31,7 @@ embassy-nrf = { version = "0.11.0", features = ["nrf52840", "time-driver-rtc1", 
 embassy-sync = { version = "0.8.0", features = ["defmt"] }
 embassy-time = { version = "0.5.1", features = ["defmt", "defmt-timestamp-uptime"] }
 embassy-usb = { version = "0.6.0", features = ["defmt"] }
+libm = "0.2.16"
 panic-probe = { version = "1.0.0", features = ["print-defmt"] }
 static_cell = "2.1.1"
 usbd-hid = "0.10.0"

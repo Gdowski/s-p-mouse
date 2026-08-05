@@ -24,14 +24,21 @@ entry.
 
 ## Block C: Head control
 
-- [ ] Read the IMU over I2C
-- [ ] Map head movement to cursor (raw, drifts)
+- [x] Read the IMU over I2C
+- [x] Map head movement to cursor, mount-independent, calibrated once
 
-## Block D: Sensor fusion
+## Block D: Steadiness and feel
 
-- [ ] Fuse gyro + accel to kill drift
-- [ ] Dead zone, sensitivity curve, smoothing, recenter
+- [x] Dead zone, set from resting movement measured on a head
+- [ ] Sensitivity curve, so slow is precise and fast is fast
+- [ ] Smoothing
 - [ ] `Settings` struct in `shared`, serializable
+- [ ] Track gyro bias continuously, using stillness detected from the accelerometer
+- [ ] Clutch: freeze movement briefly so the head can be repositioned without the
+      cursor following (deferred)
+- [ ] Freeze on click, for the same reason the previous prototype did it: the act of
+      clicking moves the head, and here the click is a breath, so it moves it more
+      (deferred, but block E depends on it being accurate)
 
 ## Block E: Breath
 
@@ -71,3 +78,23 @@ Milestone: a complete wired mouse. Head steers, breath clicks, USB, no drivers.
 - [ ] Enclosure (headband mount, chamber, saliva trap, catheter mount)
 - [ ] Assembly guide
 - [ ] User documentation
+
+## Block K: Quality of life
+
+A design stage rather than a list of tasks, and deliberately late: what is worth
+controlling is only obvious once the thing has been lived with. Earlier blocks build
+mechanisms; this one decides which of them the wearer gets to steer, and adds the
+comfort features that only matter in daily use.
+
+Block G already persists settings with schema versioning, so this can add fields
+without that being a migration crisis.
+
+Candidates, to be argued about rather than assumed:
+
+- [ ] Working area: confine the cursor to a region of the screen, or to one monitor
+- [ ] Clutch and freeze-on-click, exposed: duration, and what triggers them
+- [ ] Sensitivity curve, exposed: shape, not just a single speed number
+- [ ] Dead zone, exposed, since resting movement differs from person to person
+- [ ] Per-profile settings, for more than one wearer or more than one mounting
+- [ ] Decide which behaviours stay fixed, because every exposed setting is also a
+      way to misconfigure the device
