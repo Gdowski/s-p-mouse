@@ -212,6 +212,10 @@ needed.
 
 ![The console dot to be followed by the user to calibrate the device axis.](media/calibration_test.gif)
 
+*The horizontal phase. Following a mark gives smooth movement where an instruction
+gives a jerk, and because the host is the one drawing it, the host knows what
+movement every recorded sample was supposed to be.*
+
 ## Result
 
 Head movement moves the cursor, over USB, as a plain HID mouse. Mount-independent,
