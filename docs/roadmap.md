@@ -14,13 +14,13 @@ entry.
 ## Block A: Toolchain and blink
 
 - [ ] Solder headers and SWD wires, wire the BMP280
-- [ ] probe-rs flashing, defmt/RTT logs
-- [ ] Blink + async button on Embassy
+- [x] probe-rs flashing, defmt/RTT logs
+- [x] Blink + async button on Embassy
 
 ## Block B: USB mouse
 
-- [ ] USB HID mouse moving the cursor from hardcoded input
-- [ ] One HID output layer both transports write to
+- [x] USB HID mouse moving the cursor from hardcoded input
+- [x] One HID output layer both transports write to
 
 ## Block C: Head control
 
