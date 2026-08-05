@@ -1,9 +1,17 @@
 #![no_std]
 #![no_main]
+// A recording build deliberately leaves the whole pointer path unbuilt, so most of
+// it is dead code by design. One allow that says so is clearer than threading cfg
+// attributes through every helper it touches.
+#![cfg_attr(feature = "record-imu", allow(dead_code, unused_imports))]
 
 mod bringup;
+mod head;
 mod hid;
 mod imu;
+mod pointer;
+#[cfg(feature = "record-imu")]
+mod record;
 mod usb_transport;
 
 use defmt::info;
@@ -16,9 +24,9 @@ use embassy_nrf::twim::Twim;
 use embassy_nrf::usb::vbus_detect;
 use embassy_nrf::{bind_interrupts, twim, usb};
 use embassy_time::{Duration, Timer};
-use hid::MouseUpdate;
 use imu::Imu;
 use panic_probe as _;
+use pointer::Pointer;
 use static_cell::StaticCell;
 
 /// The onboard RGB LED is common-anode, so a low pin lights it.
@@ -80,9 +88,8 @@ async fn main(spawner: Spawner) {
 
 /// Builds the IMU on its own bus and starts the task that steers the pointer.
 ///
-/// The raw axes keep going to the log alongside the pointer updates, because which
-/// physical axis is yaw depends on how the board ends up sitting on the headband.
-/// That mapping gets settled from real numbers rather than guessed.
+/// The raw axes keep going to the log alongside the pointer updates, so the
+/// learned mapping can be checked against what the sensor actually reported.
 fn start_imu(
     spawner: &Spawner,
     twim: embassy_nrf::Peri<'static, TWISPI1>,
@@ -103,47 +110,52 @@ fn start_imu(
     }
 }
 
-/// Reads the IMU and steers the pointer from it, while still logging the raw
-/// axes so the mapping can be checked against measurement.
+/// Sets the IMU up, then hands over to whichever of the two behaviours is built.
+///
+/// Splitting these into separate functions rather than threading `cfg` through one
+/// body keeps each path readable, and means the recording path does not carry
+/// pointer state it never uses.
 #[embassy_executor::task]
 async fn imu_task(twi: Twim<'static>) -> ! {
+    let mut imu = match Imu::new(twi, imu::ADDR).await {
+        Ok(imu) => imu,
+        Err(e) => {
+            defmt::error!("imu setup failed: {}", e);
+            park().await
+        }
+    };
+
+    #[cfg(feature = "record-imu")]
+    {
+        if let Err(e) = record::run(&mut imu).await {
+            defmt::error!("recording failed: {}", e);
+        }
+        park().await
+    }
+
+    #[cfg(not(feature = "record-imu"))]
+    steer_pointer(&mut imu).await
+}
+
+/// Nothing useful left to do, but a task may not return.
+async fn park() -> ! {
+    loop {
+        Timer::after(Duration::from_secs(60)).await;
+    }
+}
+
+/// Calibrates, then drives the pointer from head movement, logging the raw axes
+/// alongside so the learned mapping can be checked against what the sensor
+/// actually reported.
+#[cfg(not(feature = "record-imu"))]
+async fn steer_pointer(imu: &mut Imu<'_>) -> ! {
     /// Matches the 104 Hz output data rate closely enough, and is well above the
     /// 125 Hz HID poll so no host request goes unanswered.
     const TICK: Duration = Duration::from_millis(10);
 
     /// Logging every sample floods RTT and is unreadable. Every twentieth is
-    /// enough to see what the axes do while you move the board.
+    /// enough to see what the axes do while you move.
     const LOG_EVERY: u32 = 20;
-
-    /// Only has to clear the noise, because the bias is measured and subtracted
-    /// at startup. Measured noise on this board is about 30 mdps, so 500 leaves a
-    /// wide margin while still passing slow deliberate movement. Before the
-    /// calibration existed this had to be 2000 just to swallow the bias, which
-    /// threw away everything below 2 deg/s.
-    const DEAD_ZONE_MDPS: i32 = 500;
-
-    /// Millidegrees per second per unit of pointer movement. A first cut: block D
-    /// replaces this with a proper sensitivity curve, and it wants judging by feel
-    /// on a head rather than by arithmetic on a desk.
-    const MDPS_PER_UNIT: i32 = 5_000;
-
-    // Provisional, and the reason the raw axes are still logged. Which physical
-    // axis is yaw depends on how the board ends up mounted on the headband, so
-    // this is a starting point to be confirmed, not a decision.
-    const YAW_AXIS: usize = 2;
-    const PITCH_AXIS: usize = 0;
-    const YAW_SIGN: i32 = 1;
-    const PITCH_SIGN: i32 = 1;
-
-    let mut imu = match Imu::new(twi, imu::ADDR).await {
-        Ok(imu) => imu,
-        Err(e) => {
-            defmt::error!("imu setup failed: {}", e);
-            loop {
-                Timer::after(Duration::from_secs(60)).await;
-            }
-        }
-    };
 
     // Must happen before the pointer is driven, and the device has to be still.
     match imu.calibrate_gyro().await {
@@ -156,32 +168,52 @@ async fn imu_task(twi: Twim<'static>) -> ! {
         Err(e) => defmt::warn!("gyro calibration failed, running uncorrected: {}", e),
     }
 
+    // Bias is re-measured every boot because it drifts with temperature and costs a
+    // second of sitting still. The head frame is not: it describes where the board
+    // is bolted, which changes only when someone moves it.
+    #[cfg(feature = "calibrate")]
+    let frame = match head::calibrate(imu).await {
+        Ok(frame) => frame,
+        Err(e) => {
+            defmt::warn!("head calibration failed, using the fallback mapping: {}", e);
+            head::HeadFrame::fallback()
+        }
+    };
+
+    #[cfg(not(feature = "calibrate"))]
+    let frame = head::HeadFrame::stored();
+
     info!("imu streaming, and steering the pointer");
 
+    let mut shaper = Pointer::default();
     let mut tick = 0u32;
 
     loop {
         match imu.read().await {
             Ok(r) => {
                 let rate = r.gyro_mdps();
+                let (yaw, pitch) = frame.project(rate);
+                let moved = shaper.update(yaw as i32, pitch as i32);
 
-                let dx = to_delta(rate[YAW_AXIS] * YAW_SIGN, DEAD_ZONE_MDPS, MDPS_PER_UNIT);
-                let dy = to_delta(rate[PITCH_AXIS] * PITCH_SIGN, DEAD_ZONE_MDPS, MDPS_PER_UNIT);
-
-                if dx != 0 || dy != 0 {
-                    hid::send(MouseUpdate {
-                        dx,
-                        dy,
-                        ..Default::default()
-                    })
-                    .await;
+                if let Some(update) = moved {
+                    hid::send(update).await;
                 }
 
                 if tick.is_multiple_of(LOG_EVERY) {
                     let a = r.accel_mg();
+                    let (dx, dy) = moved.map_or((0, 0), |u| (u.dx, u.dy));
                     info!(
-                        "gyro mdps {} {} {} | accel mg {} {} {} | dx {} dy {}",
-                        rate[0], rate[1], rate[2], a[0], a[1], a[2], dx, dy
+                        "gyro mdps {} {} {} | accel mg {} {} {} | head {} {} | dx {} dy {}",
+                        rate[0],
+                        rate[1],
+                        rate[2],
+                        a[0],
+                        a[1],
+                        a[2],
+                        yaw as i32,
+                        pitch as i32,
+                        dx,
+                        dy
                     );
                 }
             }
@@ -190,24 +222,5 @@ async fn imu_task(twi: Twim<'static>) -> ! {
 
         tick = tick.wrapping_add(1);
         Timer::after(TICK).await;
-    }
-}
-
-/// Applies the dead zone, scales, and clamps into the range a HID report carries.
-/// Subtracting the dead zone rather than just gating it keeps the response
-/// continuous, so movement starts from zero instead of jumping.
-fn to_delta(rate_mdps: i32, dead_zone: i32, per_unit: i32) -> i8 {
-    let magnitude = rate_mdps.abs() - dead_zone;
-    if magnitude <= 0 {
-        return 0;
-    }
-
-    let units = magnitude / per_unit;
-    let clamped = units.min(i8::MAX as i32) as i8;
-
-    if rate_mdps < 0 {
-        -clamped
-    } else {
-        clamped
     }
 }
