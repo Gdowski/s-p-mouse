@@ -1,0 +1,25 @@
+[package]
+name = "shared"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "The pointer maths, shared by the firmware and by the host tools that tune it"
+
+[features]
+# On by default so `cargo test` and `cargo run --example replay` work with no
+# flags. The firmware turns it off, which is what keeps the crate no_std.
+default = ["std"]
+std = []
+defmt = ["dep:defmt"]
+
+[dependencies]
+# Trigonometry and powers without std. Works on the host too, so the same
+# arithmetic runs in both places rather than two implementations that agree until
+# they quietly stop agreeing.
+libm = "0.2.16"
+defmt = { version = "1.1.1", optional = true }
+
+[lints.clippy]
+# Every constant here is a physical quantity, and grouping digits in 2_500 mdps
+# is less readable than the number as anyone would write it on paper.
+unreadable_literal = "allow"
