@@ -30,15 +30,12 @@ entry.
 ## Block D: Steadiness and feel
 
 - [x] Dead zone, set from resting movement measured on a head
-- [ ] Sensitivity curve, so slow is precise and fast is fast
-- [ ] Smoothing
-- [ ] `Settings` struct in `shared`, serializable
-- [ ] Track gyro bias continuously, using stillness detected from the accelerometer
-- [ ] Clutch: freeze movement briefly so the head can be repositioned without the
-      cursor following (deferred)
-- [ ] Freeze on click, for the same reason the previous prototype did it: the act of
-      clicking moves the head, and here the click is a breath, so it moves it more
-      (deferred, but block E depends on it being accurate)
+- [x] Sensitivity curve, so slow is precise and fast is fast
+- [x] Smoothing, with a cutoff that follows how fast the head is moving
+- [x] `Settings` struct in `shared`, every constant that decides the feel
+- [x] Gyro bias measured over ten minutes: thermal, tiny, needs no tracking (ADR 10)
+- [ ] Serialize `Settings`, once block G picks the wire format
+- [ ] Freeze on click, which is also the clutch (ADR 10). Block E owns the trigger
 
 ## Block E: Breath
 
@@ -92,8 +89,9 @@ without that being a migration crisis.
 Candidates, to be argued about rather than assumed:
 
 - [ ] Working area: confine the cursor to a region of the screen, or to one monitor
-- [ ] Clutch and freeze-on-click, exposed: duration, and what triggers them
+- [ ] Freeze duration, exposed
 - [ ] Sensitivity curve, exposed: shape, not just a single speed number
+- [ ] Smoothing, exposed: it trades lag against raggedness, and that is a preference
 - [ ] Dead zone, exposed, since resting movement differs from person to person
 - [ ] Per-profile settings, for more than one wearer or more than one mounting
 - [ ] Decide which behaviours stay fixed, because every exposed setting is also a
