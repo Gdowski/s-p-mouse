@@ -13,8 +13,8 @@ and right and another for up and down. I did that first, and it worked, in the
 sense that the cursor moved.
 
 It is wrong in principle rather than merely imprecise. The gyroscope's axes are
-glued to the board. Left and up are in the frame of my head. Tilt the board on the
-headband by ten degrees and one head movement spreads itself across all three
+glued to the board. Left and up are in the frame of my head. Tilt the board against
+my head by ten degrees and one head movement spreads itself across all three
 sensor axes, so no single axis is left or up any more. Nobody mounts a board
 perfectly, and no two people mount one the same way.
 
@@ -29,10 +29,10 @@ dx = gyro · yaw_dir
 dy = gyro · pitch_dir
 ```
 
-There is an easy proof that this matters. The same board, taped to a headband
+There is an easy proof that this matters. The same board, held against my head
 instead of lying on the desk, reads gravity on a completely different axis: `+1003
-mg` on X on the band, having been on Z on the bench. Any hardcoded axis choice was
-only ever going to be right for one of those.
+mg` on X against my head, having been on Z on the bench. Any hardcoded axis choice
+was only ever going to be right for one of those.
 
 ## What actually defines the two directions
 
@@ -176,6 +176,13 @@ deg/s, so I set the dead zone from that. On a head, resting movement is 349 to 5
 mdps rms with peaks past 2000, because a head that is holding still is still
 breathing. Both numbers are correct measurements of different things, and only one
 of them is the one that matters.
+
+*Added later, in block D:* this session was recorded with me holding the board against
+my head, and its still phase is 1.5 usable seconds long, which is less than one breath.
+Recorded again on a strap and over thirty seconds, pitch comes out at 352 mdps rms
+rather than 514 and yaw at 410 rather than 349. The conclusion survives, since the bench
+figure is still an order of magnitude too small to set a dead zone from, but these two
+numbers were not measured over long enough to be quoted this precisely.
 
 ## Two things that did not pan out
 

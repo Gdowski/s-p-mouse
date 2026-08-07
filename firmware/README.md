@@ -7,9 +7,12 @@ executor with `defmt` logs over RTT.
 
 | Module | Role |
 | --- | --- |
-| `main.rs` | clocks, bring-up, task spawning, heartbeat |
+| `main.rs` | clocks, bring-up, task spawning, the steering loop, heartbeat |
 | `hid.rs` | the single HID output seam every input source writes to |
 | `usb_transport.rs` | USB HID mouse, one consumer of that seam |
+| `imu.rs` | LSM6DS3TR-C driver and the startup gyro bias measurement |
+| `head.rs` | the guided calibration prompts, `--features calibrate` only |
+| `record.rs` | raw sample stream for a host to capture, `--features record-imu` only |
 | `bringup.rs` | one-shot I2C checks, with the onboard IMU as the control |
 
 `hid.rs` exists so that adding BLE in block F means adding a second consumer
@@ -17,6 +20,78 @@ rather than touching any input source. It is a short queue, not a latest-value
 signal: movement is a stream of deltas and a dropped delta is lost distance. The
 queue is deliberately only 8 deep, so if a transport stalls, producers block
 instead of building a backlog of stale motion that would later replay as a jump.
+
+Everything that decides how the pointer *feels* is deliberately not here. The
+projection, the filter, the curve and the settings that parameterise them live in the
+[`shared`](../shared) crate, which builds for a host as well, so the tool that picks
+those constants runs the same code the device runs rather than a transcription of it.
+See [ADR 12](../docs/adr/0012-pointer-maths-in-a-host-testable-crate.md).
+
+## Head control
+
+Head rate maps to pointer speed and nothing is integrated, so there is no accumulated
+angle to drift ([ADR 10](../docs/adr/0010-pointer-velocity-from-learned-directions.md)).
+The mapping is two learned unit vectors rather than a choice of axes, because the
+gyroscope's axes are glued to the board while left and up belong to the wearer's head.
+
+Two things about the loop are worth knowing before changing it.
+
+The sampling schedule is a `Ticker`, not a delay after the work, so it does not drift
+with however long a read and a log take. Waiting after the work instead put the block C
+recording at 11.6 ms per sample against a nominal 10, a 16% error in every speed derived
+from it; on a ticker the next one came out at 9.98 ms.
+
+The interval is nevertheless *measured* and handed to the pipeline rather than passed as
+the nominal 10 ms, because the ticker fixes the schedule and not the arithmetic.
+
+`record.rs` emits an index with every sample and that index is load-bearing. Arrival
+times on the host are useless as sample times, because RTT delivers lines in bursts:
+in `captures/mount-b.csv` the median gap between arrivals is under a thousandth of a
+millisecond while the 99th percentile is 122 ms, for samples produced at a steady rate.
+The counter is what lets the host tell a dropped sample from a late one, and it is what
+every analysis rebuilds its clock from.
+
+Every sample also carries the die temperature, because gyro bias moves with it and a
+part measured cold then warmed up in a headband drifts for the whole session. It comes
+out of the same burst read, so it costs two bytes.
+
+## Recording a session
+
+```bash
+cargo build --release --features record-imu
+python3 tools/capture.py captures/mount-b.csv                 # steady, about 3 min
+python3 tools/capture.py captures/frame.csv --protocol frame  # 35 s, mapping only
+python3 tools/capture.py captures/bench.csv --protocol bench  # 10 min, no wearer
+```
+
+| Protocol | For |
+| --- | --- |
+| `steady` | block D: long stillness at both ends, the mapping sweeps, slow creeps, point-and-hold |
+| `frame` | just re-deriving the mapping after remounting the board |
+| `bench` | gyro bias against temperature, board on the desk from cold |
+
+The script owns the schedule, so changing a protocol never needs a reflash, and because
+it draws the target it knows what movement every sample was supposed to be. Stopping
+early with ctrl-c keeps whatever was captured, and `steady` is ordered so that the
+mapping is complete before anything else begins.
+
+## Reading a session back
+
+```bash
+cd ../shared
+cargo run --example session -- ../firmware/captures/mount-b.csv   # what it contains
+cargo run --example replay  -- ../firmware/captures/mount-b.csv   # what the pointer does
+cd ../firmware && python3 tools/analyse.py captures/mount-b.csv   # the two directions
+```
+
+`session` reports bias drift against temperature, how slowly and for how long the wearer
+could sustain a rotation, and how long each point-and-hold took to settle.
+`replay` scores the pipeline itself. `analyse.py` derives the mapping by two independent
+estimators, kept because the comparison is worth being able to repeat.
+
+To install a new mapping, run `cargo run --release --features calibrate`, follow the
+prompts, and paste the printed vectors into `HeadFrame::stored()`. Block G reads them
+from flash instead.
 
 ## USB
 

@@ -38,12 +38,15 @@ nav:
       - 8. No single-source parts: adr/0008-no-single-source-parts.md
       - 9. Catheter mouthpiece: adr/0009-catheter-mouthpiece.md
       - 10. Pointer velocity from learned directions: adr/0010-pointer-velocity-from-learned-directions.md
+      - 11. Shaped response and speed-adaptive smoothing: adr/0011-shaped-response-and-speed-adaptive-smoothing.md
+      - 12. Pointer maths in a host-testable crate: adr/0012-pointer-maths-in-a-host-testable-crate.md
   - Devlog:
       - Overview: devlog/index.md
       - 0. Background and kick-off: devlog/0000-background-and-kick-off.md
       - 1. Toolchain and first light: devlog/0001-toolchain-and-first-light.md
       - 2. USB mouse: devlog/0002-usb-mouse.md
       - 3. Head control: devlog/0003-head-control.md
+      - 4. Steadiness and feel: devlog/0004-steadiness-and-feel.md
   - Hardware (BOM): https://github.com/Gdowski/s-p-mouse/blob/main/hardware/BOM.md
 
 markdown_extensions:
