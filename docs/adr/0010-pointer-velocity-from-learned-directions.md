@@ -54,11 +54,17 @@ the head can be repositioned deliberately, which is what the previous prototype 
 for. One mechanism, both jobs. Its trigger is the click, so it belongs to block E rather
 than to block D.
 
-The real adversary is involuntary movement rather than drift. Measured on a headband
-mount, a wearer holding still produces 349 to 514 mdps rms with peaks past 2000,
-because a still head is still breathing. Dead zone, smoothing and stillness-based
-bias tracking all exist to reject that, and the accelerometer's useful role is
-detecting stillness, not correcting angle.
+The real adversary is involuntary movement rather than drift. Measured with the board
+held against a head, a wearer holding still produces 349 to 514 mdps rms with peaks past
+2000, because a still head is still breathing. Dead zone, smoothing and stillness-based
+bias tracking all exist to reject that, and the accelerometer's useful role is detecting
+stillness, not correcting angle.
+
+Block D re-measured that figure on a strap, over thirty seconds rather than 1.5, and got
+352 to 410 mdps rms with peaks past 1600. It is the same order and it moved in both
+directions, pitch down and yaw up, so the shape of the argument holds. The second figure
+is the one to work from, and the first was quoted more precisely than 1.5 seconds of
+data can support.
 
 Block D measured the last of those and it turned out not to be needed in that form.
 Over the ten minutes of `captures/bench.csv`, recorded with no wearer, gyro bias moves

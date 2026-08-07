@@ -84,11 +84,17 @@ above it, and the raggedness of slow movement falls by a third. Those were the p
 and they survived.
 
 One claim did not. These constants were first chosen against `mount-a.csv`, recorded
-with the board taped to a headband, where the same table showed the pointer wandering
-0.64 units per second under block C and not at all under this. On a proper head mount
-both sit at 0.07, because there was less involuntary movement to reject in the first
-place. The stillness result belonged to the mount rather than to the change, and only a
-second recording could have said so.
+with the board held against a head and containing 1.5 seconds of settled stillness,
+where the same table showed the pointer wandering 0.64 units per second under block C
+and not at all under this. Replayed against `mount-b.csv` the two settings sit at 0.07
+apiece, so that improvement was not the change doing its job.
+
+It is tempting to blame the hand and the evidence does not support it: pitch resting
+movement fell from 514 to 352 mdps rms while yaw rose from 349 to 410. What the two
+recordings certainly differ in is length, and 1.5 seconds is less than one cycle of
+breathing. The stillness comparison was between two recordings that differed in more
+ways than the setting it was crediting, and only a second recording could have said
+so.
 
 The lag row is the cost, and it is the one figure this change makes worse. The 60 ms
 under block C is the wearer's own tracking lag with no filter in the path at all; the
