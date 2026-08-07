@@ -6,6 +6,29 @@ on:
   pull_request:
 
 jobs:
+  # The pointer maths, which builds and runs on the host. Its tests replay the
+  # committed capture through the same code the device runs, so this is where a
+  # change to how the pointer feels gets caught.
+  shared:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shared
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: shared
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      # Also has to compile without std, which is how the firmware uses it.
+      - run: rustup target add thumbv7em-none-eabihf
+      - run: cargo build --no-default-features --target thumbv7em-none-eabihf
+
   build:
     runs-on: ubuntu-latest
     defaults:
@@ -21,5 +44,9 @@ jobs:
         with:
           workspaces: firmware
       - run: cargo fmt --check
+      # Every feature combination, because only one of the three pointer paths is
+      # compiled at a time and the other two are exactly where dead code hides.
       - run: cargo clippy --target thumbv7em-none-eabihf -- -D warnings
+      - run: cargo clippy --target thumbv7em-none-eabihf --features calibrate -- -D warnings
+      - run: cargo clippy --target thumbv7em-none-eabihf --features record-imu -- -D warnings
       - run: cargo build --target thumbv7em-none-eabihf

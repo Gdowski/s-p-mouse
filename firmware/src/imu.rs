@@ -3,6 +3,12 @@
 //! Registers rather than a driver crate: six axes and three configuration writes
 //! do not justify the dependency, and `bringup` already talks to this part
 //! directly.
+//!
+//! A recording build streams raw counts and calibrates nothing, so the unit
+//! conversions and the bias measurement really are unused there. Allowed for that
+//! build only, rather than crate-wide, so that dead code in the build which actually
+//! steers the pointer still gets caught.
+#![cfg_attr(feature = "record-imu", allow(dead_code))]
 
 use defmt::Format;
 use embassy_nrf::twim::{self, Twim};
@@ -28,10 +34,19 @@ const CTRL1_XL: u8 = 0x10;
 const CTRL2_G: u8 = 0x11;
 const CTRL3_C: u8 = 0x12;
 
-/// Gyro X low byte. With `IF_INC` set, one burst from here walks through all six
-/// gyro bytes and then all six accelerometer bytes.
-const OUTX_L_G: u8 = 0x22;
-const BURST_LEN: usize = 12;
+/// Temperature low byte. With `IF_INC` set, one burst from here walks through the two
+/// temperature bytes, then all six gyro bytes, then all six accelerometer bytes.
+///
+/// Reading temperature is not free curiosity. Gyro bias drifts with temperature, and a
+/// part that is measured cold and then warms up in a headband drifts for the whole
+/// session. Logging the two together is the difference between chasing the drift and
+/// predicting it, and it costs two bytes in a transfer that was happening anyway.
+const OUT_TEMP_L: u8 = 0x20;
+const BURST_LEN: usize = 14;
+
+/// 256 counts per degree, with the output reading zero at 25 C.
+const TEMP_COUNTS_PER_C: i32 = 256;
+const TEMP_ZERO_C: i32 = 25;
 
 /// 104 Hz output data rate, plus or minus 2 g. The rate is comfortably above the
 /// 125 Hz HID poll for the head speeds a person can actually produce, and the
@@ -68,9 +83,17 @@ pub enum Error {
 pub struct Reading {
     pub gyro: [i16; 3],
     pub accel: [i16; 3],
+    /// Die temperature, in raw counts.
+    pub temp: i16,
 }
 
 impl Reading {
+    /// Die temperature in hundredths of a degree, since defmt has no float
+    /// formatting worth using and whole degrees would hide the drift.
+    pub fn temp_centi_c(&self) -> i32 {
+        TEMP_ZERO_C * 100 + i32::from(self.temp) * 100 / TEMP_COUNTS_PER_C
+    }
+
     /// Angular rate in millidegrees per second.
     pub fn gyro_mdps(&self) -> [i32; 3] {
         self.gyro
@@ -183,20 +206,21 @@ impl<'d> Imu<'d> {
     pub async fn read(&mut self) -> Result<Reading, Error> {
         let mut buf = [0u8; BURST_LEN];
         self.twi
-            .write_read(self.addr, &[OUTX_L_G], &mut buf)
+            .write_read(self.addr, &[OUT_TEMP_L], &mut buf)
             .await
             .map_err(Error::Bus)?;
 
         Ok(Reading {
+            temp: i16::from_le_bytes([buf[0], buf[1]]),
             gyro: [
-                i16::from_le_bytes([buf[0], buf[1]]).saturating_sub(self.gyro_bias[0]),
-                i16::from_le_bytes([buf[2], buf[3]]).saturating_sub(self.gyro_bias[1]),
-                i16::from_le_bytes([buf[4], buf[5]]).saturating_sub(self.gyro_bias[2]),
+                i16::from_le_bytes([buf[2], buf[3]]).saturating_sub(self.gyro_bias[0]),
+                i16::from_le_bytes([buf[4], buf[5]]).saturating_sub(self.gyro_bias[1]),
+                i16::from_le_bytes([buf[6], buf[7]]).saturating_sub(self.gyro_bias[2]),
             ],
             accel: [
-                i16::from_le_bytes([buf[6], buf[7]]),
                 i16::from_le_bytes([buf[8], buf[9]]),
                 i16::from_le_bytes([buf[10], buf[11]]),
+                i16::from_le_bytes([buf[12], buf[13]]),
             ],
         })
     }

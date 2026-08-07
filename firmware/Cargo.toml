@@ -33,6 +33,10 @@ embassy-time = { version = "0.5.1", features = ["defmt", "defmt-timestamp-uptime
 embassy-usb = { version = "0.6.0", features = ["defmt"] }
 libm = "0.2.16"
 panic-probe = { version = "1.0.0", features = ["print-defmt"] }
+# The pointer maths, in a crate that also builds for the host so it can be replayed
+# against a recorded session. `default-features = false` is what keeps it no_std
+# here: with them on it additionally knows how to read a capture file.
+shared = { path = "../shared", default-features = false, features = ["defmt"] }
 static_cell = "2.1.1"
 usbd-hid = "0.10.0"
 

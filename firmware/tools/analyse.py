@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Derive the head mapping from a capture, and score it on data it did not see.
 
-    python3 tools/analyse.py captures/mount-a.csv
+    python3 tools/analyse.py captures/mount-b.csv
 
 Two estimators are compared, because they answer slightly different questions.
 
@@ -88,22 +88,46 @@ def solve3(m, rhs):
     return [a[i][3] / a[i][i] for i in range(3)]
 
 
-def phase_samples(rows, name, bias):
+def sample_period(rows):
+    """Seconds per sample, measured from the file rather than assumed.
+
+    The `t` column is when a line reached the host, and RTT delivers them in bursts:
+    the median gap between arrivals here is under a tenth of a millisecond while the
+    99th percentile is 119 ms, for samples the device produced at a steady rate. The
+    device's own counter is the reliable clock, and the total span is what calibrates
+    it. On this capture that gives 11.6 ms per sample against a nominal 10.
+    """
+    if len(rows) < 2:
+        return 0.01
+    ticks = int(rows[-1]["index"]) - int(rows[0]["index"])
+    if ticks <= 0:
+        return 0.01
+    return (float(rows[-1]["t"]) - float(rows[0]["t"])) / ticks
+
+
+def phase_samples(rows, name, bias, period=None):
     """Gyro with bias removed, paired with the stimulus velocity it should match.
 
     The velocity comes from the analytic stimulus rather than differentiating the
     recorded target, because the target is only refreshed per rendered frame while
     samples arrive faster, so a numerical derivative is full of zeros and steps.
+
+    Elapsed time within a phase comes from the sample counter, not from the arrival
+    time. Using arrival times misplaces each sample on the stimulus by as much as the
+    burst gap, which on a stimulus swinging twice in ten seconds is several degrees of
+    phase error, and that error goes straight into the fitted direction.
     """
     sel = [r for r in rows if r["phase"] == name]
     if not sel:
         return []
     duration = PHASE_SECONDS[name]
     w = 2.0 * math.pi * CYCLES_PER_PHASE / duration
-    t0 = float(sel[0]["t"])
+    if period is None:
+        period = sample_period(rows)
+    origin = int(sel[0]["index"])
     out = []
     for r in sel:
-        e = float(r["t"]) - t0
+        e = (int(r["index"]) - origin) * period
         g = gyro(r)
         g = [g[i] - bias[i] for i in range(3)]
         if name == "yaw":
