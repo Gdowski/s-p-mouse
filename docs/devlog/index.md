@@ -12,3 +12,6 @@ Build notes, one entry per milestone.
 - [3. Head control](0003-head-control.md): the cursor follows my head, a test
   harness that turned out to be a screen and a CSV, and 35% of my movement that was
   being thrown away.
+- [4. Steadiness and feel](0004-steadiness-and-feel.md): a sensitivity curve, a filter
+  that gets out of the way, and a proper head mount that showed two of my block C
+  results had been measuring the tape.

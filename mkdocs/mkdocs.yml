@@ -46,6 +46,7 @@ nav:
       - 1. Toolchain and first light: devlog/0001-toolchain-and-first-light.md
       - 2. USB mouse: devlog/0002-usb-mouse.md
       - 3. Head control: devlog/0003-head-control.md
+      - 4. Steadiness and feel: devlog/0004-steadiness-and-feel.md
   - Hardware (BOM): https://github.com/Gdowski/s-p-mouse/blob/main/hardware/BOM.md
 
 markdown_extensions:
